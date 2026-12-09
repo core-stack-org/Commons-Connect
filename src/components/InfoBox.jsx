@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import useMainStore from "../store/MainStore";
-import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 import SquircleLoader from "./SquircleLoader.jsx";
 import GenerateDprModal from "./GenerateDprModal.jsx";
+import LanguageModal from "./LanguageModal.jsx";
 import { STREAM_ORDER_COLORS } from "../assets/streamOrderColors.js";
 
 const InfoBox = () => {
@@ -19,42 +19,14 @@ const InfoBox = () => {
     (state) => state.isAgrohorticultureMaskActive,
   );
 
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const isHome = currentScreen === "HomeScreen";
-
-  const [selectedLanguage, setSelectedLanguage] = useState(null);
-  const [currentLanguage, setCurrentLanguage] = useState(i18next.language); // Default language
-  const [languageChangeSuccess, setLanguageChangeSuccess] = useState(false);
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
-
-  const handleLanguageSelect = (langCode) => {
-    setSelectedLanguage(langCode);
-    setLanguageChangeSuccess(false);
-  };
-
-  const handleApplyLanguage = () => {
-    if (selectedLanguage) {
-      i18n.changeLanguage(selectedLanguage);
-
-      setCurrentLanguage(selectedLanguage);
-
-      const url = new URL(window.location);
-      url.searchParams.set("language", selectedLanguage);
-      window.history.pushState({}, "", url);
-
-      setLanguageChangeSuccess(true);
-      setTimeout(() => {
-        setLanguageChangeSuccess(false);
-        setMenuOption(null);
-        setIsInfoOpen(false);
-      }, 3000);
-    }
-  };
 
   const handleUploadKML = (e) => {
     const file = e.target.files[0];
@@ -658,13 +630,18 @@ const InfoBox = () => {
     ),
   };
 
-  // MARK: Language Selection
-  const getCurrentLanguageFromURL = () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get("language") || "en";
-  };
-
   if (!isInfoOpen) return null;
+
+  if (currentMenuOption === "language") {
+    return (
+      <LanguageModal
+        onClose={() => {
+          setIsInfoOpen(false);
+          setMenuOption(null);
+        }}
+      />
+    );
+  }
 
   if (currentMenuOption === "download dpr") {
     return (
@@ -753,197 +730,6 @@ const InfoBox = () => {
         {/* Menu Option Content */}
         {currentMenuOption ? (
           <div className="text-center space-y-4">
-            {currentMenuOption === "language" && (
-              <div className="space-y-4">
-                {/* Header Section */}
-                <div className="text-center space-y-2">
-                  <p className="text-sm text-gray-600">{t("change_info_1")}</p>
-                </div>
-
-                {/* Language Options - Scrollable */}
-                <div className="max-h-64 overflow-y-auto border border-gray-200 rounded-lg p-3 space-y-3 bg-gray-50">
-                  {[
-                    {
-                      code: "en",
-                      name: "English",
-                      native: "English",
-                      flag: "🇺🇸",
-                    },
-                    {
-                      code: "hi",
-                      name: "Hindi",
-                      native: "हिन्दी",
-                      flag: "🇮🇳",
-                    },
-                  ].map((language) => (
-                    <button
-                      key={language.code}
-                      onClick={() => handleLanguageSelect(language.code)}
-                      className={`w-full p-4 border-2 rounded-xl transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
-                        selectedLanguage === language.code
-                          ? "border-blue-500 bg-blue-50 shadow-md"
-                          : "border-gray-200 hover:border-blue-300 hover:bg-white bg-white"
-                      }`}
-                    >
-                      <div className="flex items-center space-x-4">
-                        {/* Flag */}
-                        <div className="text-2xl flex-shrink-0">
-                          {language.flag}
-                        </div>
-
-                        {/* Language Info */}
-                        <div className="flex-1 text-left">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <h4 className="font-medium text-gray-900">
-                                {language.name}
-                              </h4>
-                              <p className="text-sm text-gray-600">
-                                {language.native}
-                              </p>
-                            </div>
-
-                            {/* Selection Indicator */}
-                            <div
-                              className={`flex-shrink-0 transition-all duration-200 ${
-                                selectedLanguage === language.code
-                                  ? "opacity-100"
-                                  : "opacity-0"
-                              }`}
-                            >
-                              <div className="w-5 h-5 bg-blue-600 rounded-full flex items-center justify-center">
-                                <svg
-                                  className="w-3 h-3 text-white"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={3}
-                                    d="M5 13l4 4L19 7"
-                                  />
-                                </svg>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Apply Button */}
-                <div className="pt-2">
-                  <button
-                    onClick={handleApplyLanguage}
-                    disabled={!selectedLanguage}
-                    className="w-full py-3 px-4 text-white rounded-2xl font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-all duration-200 transform hover:scale-105 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none disabled:hover:scale-100"
-                    style={{
-                      backgroundColor: "#592941",
-                    }}
-                  >
-                    <div className="flex items-center justify-center space-x-2">
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                      <span>{t("Change Language")}</span>
-                    </div>
-                  </button>
-                </div>
-
-                {currentLanguage && (
-                  <div
-                    className="rounded-2xl p-4"
-                    style={{ backgroundColor: "#C9BACE" }}
-                  >
-                    <div className="flex items-start space-x-3 text-black">
-                      <svg
-                        className="w-6 h-6 mt-0.5 flex-shrink-0"
-                        fill="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7zm2.85 11.1l-.85.6V16h-4v-2.3l-.85-.6C7.8 12.16 7 10.63 7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.63-.8 3.16-2.15 4.1zM12 20h-2c-.55 0-1 .45-1 1s.45 1 1 1h2c.55 0 1-.45 1-1s-.45-1-1-1z" />
-                      </svg>
-                      <div className="text-sm">
-                        <p className="font-medium mb-2 text-left">
-                          {t("Current Language")}:
-                        </p>
-                        <p className="text-left">
-                          {currentLanguage === "en"
-                            ? "English"
-                            : currentLanguage === "hi"
-                              ? "Hindi (हिन्दी)"
-                              : currentLanguage === "mr"
-                                ? "Marathi (मराठी)"
-                                : currentLanguage === "bn"
-                                  ? "Bengali (বাংলা)"
-                                  : currentLanguage === "te"
-                                    ? "Telugu (తెలుగు)"
-                                    : currentLanguage === "ta"
-                                      ? "Tamil (தமிழ்)"
-                                      : currentLanguage === "gu"
-                                        ? "Gujarati (ગુજરાતી)"
-                                        : currentLanguage === "kn"
-                                          ? "Kannada (ಕನ್ನಡ)"
-                                          : currentLanguage === "ml"
-                                            ? "Malayalam (മലയാളം)"
-                                            : currentLanguage === "pa"
-                                              ? "Punjabi (ਪੰਜਾਬੀ)"
-                                              : currentLanguage === "or"
-                                                ? "Odia (ଓଡ଼ିଆ)"
-                                                : currentLanguage === "as"
-                                                  ? "Assamese (অসমীয়া)"
-                                                  : currentLanguage === "ur"
-                                                    ? "Urdu (اردو)"
-                                                    : currentLanguage === "ne"
-                                                      ? "Nepali (नेपाली)"
-                                                      : currentLanguage === "si"
-                                                        ? "Sinhala (සිංහල)"
-                                                        : currentLanguage}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Success Message */}
-                {languageChangeSuccess && (
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                    <div className="flex items-center space-x-2">
-                      <svg
-                        className="w-5 h-5 text-green-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                      </svg>
-                      <p className="text-sm text-green-800 font-medium">
-                        {t("change_info_2")}!
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
             {currentMenuOption === "upload kml" && (
               <div className="space-y-4">
                 {/* Header Section */}
