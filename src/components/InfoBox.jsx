@@ -1,19 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import useMainStore from "../store/MainStore";
-import toast from "react-hot-toast";
-import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 import SquircleLoader from "./SquircleLoader.jsx";
-import authService from "../services/authService.js";
+import GenerateDprModal from "./GenerateDprModal.jsx";
+import LanguageModal from "./LanguageModal.jsx";
 import { STREAM_ORDER_COLORS } from "../assets/streamOrderColors.js";
-
-const DPR_LANGUAGES = [
-  { code: "en", label: "English", native: "English" },
-  { code: "hi", label: "Hindi", native: "हिन्दी" },
-];
-
-const normalizeDprLanguage = (language) =>
-  language === "hi" || language === "en" ? language : "en";
 
 const InfoBox = () => {
   const isInfoOpen = useMainStore((state) => state.isInfoOpen);
@@ -28,82 +19,14 @@ const InfoBox = () => {
     (state) => state.isAgrohorticultureMaskActive,
   );
 
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const isHome = currentScreen === "HomeScreen";
-
-  const [email, setEmail] = useState("");
-  const [dprLanguage, setDprLanguage] = useState(() =>
-    normalizeDprLanguage(i18next.language),
-  );
-
-  useEffect(() => {
-    if (isInfoOpen && currentMenuOption === "download dpr") {
-      const userEmail = authService.getUserEmail();
-      if (userEmail) setEmail(userEmail);
-      setDprLanguage(normalizeDprLanguage(i18n.language));
-    }
-  }, [isInfoOpen, currentMenuOption, i18n.language]);
-
-  const [selectedLanguage, setSelectedLanguage] = useState(null);
-  const [currentLanguage, setCurrentLanguage] = useState(i18next.language); // Default language
-  const [languageChangeSuccess, setLanguageChangeSuccess] = useState(false);
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
-
-  const handleLanguageSelect = (langCode) => {
-    setSelectedLanguage(langCode);
-    setLanguageChangeSuccess(false);
-  };
-
-  const handleApplyLanguage = () => {
-    if (selectedLanguage) {
-      i18n.changeLanguage(selectedLanguage);
-
-      setCurrentLanguage(selectedLanguage);
-
-      const url = new URL(window.location);
-      url.searchParams.set("language", selectedLanguage);
-      window.history.pushState({}, "", url);
-
-      setLanguageChangeSuccess(true);
-      setTimeout(() => {
-        setLanguageChangeSuccess(false);
-        setMenuOption(null);
-        setIsInfoOpen(false);
-      }, 3000);
-    }
-  };
-
-  const handleDownloadDPR = () => {
-    if (currentPlan !== null) {
-      const body = {
-        plan_id: currentPlan.plan_id,
-        email_id: email.trim(),
-        language: dprLanguage,
-      };
-
-      fetch(`${import.meta.env.VITE_API_URL}generate_dpr/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
-
-      toast.success(
-        "You will receive an email from support@core-stack.org upon DPR generation.",
-      );
-    } else {
-      toast.error(t("select_plan"));
-    }
-
-    setMenuOption(null);
-    setIsInfoOpen(false);
-  };
 
   const handleUploadKML = (e) => {
     const file = e.target.files[0];
@@ -707,18 +630,30 @@ const InfoBox = () => {
     ),
   };
 
-  const isValidEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  };
-
-  // MARK: Language Selection
-  const getCurrentLanguageFromURL = () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get("language") || "en";
-  };
-
   if (!isInfoOpen) return null;
+
+  if (currentMenuOption === "language") {
+    return (
+      <LanguageModal
+        onClose={() => {
+          setIsInfoOpen(false);
+          setMenuOption(null);
+        }}
+      />
+    );
+  }
+
+  if (currentMenuOption === "download dpr") {
+    return (
+      <GenerateDprModal
+        currentPlan={currentPlan}
+        onClose={() => {
+          setIsInfoOpen(false);
+          setMenuOption(null);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
@@ -795,430 +730,6 @@ const InfoBox = () => {
         {/* Menu Option Content */}
         {currentMenuOption ? (
           <div className="text-center space-y-4">
-            {currentMenuOption === "language" && (
-              <div className="space-y-4">
-                {/* Header Section */}
-                <div className="text-center space-y-2">
-                  <p className="text-sm text-gray-600">{t("change_info_1")}</p>
-                </div>
-
-                {/* Language Options - Scrollable */}
-                <div className="max-h-64 overflow-y-auto border border-gray-200 rounded-lg p-3 space-y-3 bg-gray-50">
-                  {[
-                    {
-                      code: "en",
-                      name: "English",
-                      native: "English",
-                      flag: "🇺🇸",
-                    },
-                    {
-                      code: "hi",
-                      name: "Hindi",
-                      native: "हिन्दी",
-                      flag: "🇮🇳",
-                    },
-                  ].map((language) => (
-                    <button
-                      key={language.code}
-                      onClick={() => handleLanguageSelect(language.code)}
-                      className={`w-full p-4 border-2 rounded-xl transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
-                        selectedLanguage === language.code
-                          ? "border-blue-500 bg-blue-50 shadow-md"
-                          : "border-gray-200 hover:border-blue-300 hover:bg-white bg-white"
-                      }`}
-                    >
-                      <div className="flex items-center space-x-4">
-                        {/* Flag */}
-                        <div className="text-2xl flex-shrink-0">
-                          {language.flag}
-                        </div>
-
-                        {/* Language Info */}
-                        <div className="flex-1 text-left">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <h4 className="font-medium text-gray-900">
-                                {language.name}
-                              </h4>
-                              <p className="text-sm text-gray-600">
-                                {language.native}
-                              </p>
-                            </div>
-
-                            {/* Selection Indicator */}
-                            <div
-                              className={`flex-shrink-0 transition-all duration-200 ${
-                                selectedLanguage === language.code
-                                  ? "opacity-100"
-                                  : "opacity-0"
-                              }`}
-                            >
-                              <div className="w-5 h-5 bg-blue-600 rounded-full flex items-center justify-center">
-                                <svg
-                                  className="w-3 h-3 text-white"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={3}
-                                    d="M5 13l4 4L19 7"
-                                  />
-                                </svg>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Apply Button */}
-                <div className="pt-2">
-                  <button
-                    onClick={handleApplyLanguage}
-                    disabled={!selectedLanguage}
-                    className="w-full py-3 px-4 text-white rounded-2xl font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-all duration-200 transform hover:scale-105 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none disabled:hover:scale-100"
-                    style={{
-                      backgroundColor: "#592941",
-                    }}
-                  >
-                    <div className="flex items-center justify-center space-x-2">
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 13l4 4L19 7"
-                        />
-                      </svg>
-                      <span>{t("Change Language")}</span>
-                    </div>
-                  </button>
-                </div>
-
-                {currentLanguage && (
-                  <div
-                    className="rounded-2xl p-4"
-                    style={{ backgroundColor: "#C9BACE" }}
-                  >
-                    <div className="flex items-start space-x-3 text-black">
-                      <svg
-                        className="w-6 h-6 mt-0.5 flex-shrink-0"
-                        fill="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7zm2.85 11.1l-.85.6V16h-4v-2.3l-.85-.6C7.8 12.16 7 10.63 7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.63-.8 3.16-2.15 4.1zM12 20h-2c-.55 0-1 .45-1 1s.45 1 1 1h2c.55 0 1-.45 1-1s-.45-1-1-1z" />
-                      </svg>
-                      <div className="text-sm">
-                        <p className="font-medium mb-2 text-left">
-                          {t("Current Language")}:
-                        </p>
-                        <p className="text-left">
-                          {currentLanguage === "en"
-                            ? "English"
-                            : currentLanguage === "hi"
-                              ? "Hindi (हिन्दी)"
-                              : currentLanguage === "mr"
-                                ? "Marathi (मराठी)"
-                                : currentLanguage === "bn"
-                                  ? "Bengali (বাংলা)"
-                                  : currentLanguage === "te"
-                                    ? "Telugu (తెలుగు)"
-                                    : currentLanguage === "ta"
-                                      ? "Tamil (தமிழ்)"
-                                      : currentLanguage === "gu"
-                                        ? "Gujarati (ગુજરાતી)"
-                                        : currentLanguage === "kn"
-                                          ? "Kannada (ಕನ್ನಡ)"
-                                          : currentLanguage === "ml"
-                                            ? "Malayalam (മലയാളം)"
-                                            : currentLanguage === "pa"
-                                              ? "Punjabi (ਪੰਜਾਬੀ)"
-                                              : currentLanguage === "or"
-                                                ? "Odia (ଓଡ଼ିଆ)"
-                                                : currentLanguage === "as"
-                                                  ? "Assamese (অসমীয়া)"
-                                                  : currentLanguage === "ur"
-                                                    ? "Urdu (اردو)"
-                                                    : currentLanguage === "ne"
-                                                      ? "Nepali (नेपाली)"
-                                                      : currentLanguage === "si"
-                                                        ? "Sinhala (සිංහල)"
-                                                        : currentLanguage}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Success Message */}
-                {languageChangeSuccess && (
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                    <div className="flex items-center space-x-2">
-                      <svg
-                        className="w-5 h-5 text-green-600"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                      </svg>
-                      <p className="text-sm text-green-800 font-medium">
-                        {t("change_info_2")}!
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {currentMenuOption === "download dpr" && (
-              <div className="space-y-5 text-left">
-                {/* Plan not selected error */}
-                {!currentPlan && (
-                  <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
-                    <svg
-                      className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4a2 2 0 00-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"
-                      />
-                    </svg>
-                    <div>
-                      <p className="text-sm font-semibold text-red-700">
-                        {t("Plan Selection Required")}
-                      </p>
-                      <p className="text-sm text-red-600 mt-0.5">
-                        {t("Please, select a plan first!")}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* DPR status */}
-                {currentPlan && (
-                  <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-3">
-                      {t("DPR Status")}
-                    </p>
-                    <div className="grid grid-cols-2 gap-3">
-                      {[
-                        {
-                          label: t("Completed"),
-                          active: currentPlan.is_dpr_generated,
-                        },
-                        {
-                          label: t("Reviewed"),
-                          active: currentPlan.is_dpr_reviewed,
-                        },
-                      ].map(({ label, active }) => (
-                        <div
-                          key={label}
-                          className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium ${
-                            active
-                              ? "bg-green-50 text-green-700"
-                              : "bg-gray-100 text-gray-500"
-                          }`}
-                        >
-                          <span
-                            className={`flex items-center justify-center w-4 h-4 rounded-full ${
-                              active ? "bg-green-500" : "bg-gray-300"
-                            }`}
-                          >
-                            {active && (
-                              <svg
-                                className="w-2.5 h-2.5 text-white"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={3}
-                                  d="M5 13l4 4L19 7"
-                                />
-                              </svg>
-                            )}
-                          </span>
-                          {label}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Email input */}
-                <div>
-                  <label
-                    htmlFor="email-input"
-                    className="block text-sm font-semibold text-gray-700 mb-2"
-                  >
-                    {t("Enter your email address")}
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <svg
-                        className="h-5 w-5 text-gray-400"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"
-                        />
-                      </svg>
-                    </div>
-                    <input
-                      id="email-input"
-                      type="email"
-                      placeholder="your.email@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      disabled={!currentPlan}
-                      className={`w-full pl-10 pr-12 py-3 border-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#592941]/40 focus:border-[#592941] transition-all duration-200 placeholder-gray-400 ${
-                        email && !isValidEmail(email) && currentPlan
-                          ? "border-red-300"
-                          : "border-gray-300"
-                      } ${
-                        !currentPlan
-                          ? "bg-gray-100 cursor-not-allowed opacity-60"
-                          : ""
-                      }`}
-                    />
-                    {email && currentPlan && (
-                      <button
-                        type="button"
-                        onClick={() => setEmail("")}
-                        className="absolute inset-y-0 right-0 px-3 flex items-center text-xl leading-none text-gray-400 hover:text-[#592941] focus:outline-none"
-                        aria-label={t("Clear email")}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                  {email && !isValidEmail(email) && currentPlan && (
-                    <p className="mt-1.5 text-sm text-red-600">
-                      {t("Please enter a valid email address")}
-                    </p>
-                  )}
-                </div>
-
-                {/* DPR language */}
-                <div>
-                  <p className="block text-sm font-semibold text-gray-700 mb-2">
-                    {t("DPR Language")}
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    {DPR_LANGUAGES.map((language) => (
-                      <button
-                        key={language.code}
-                        type="button"
-                        onClick={() => setDprLanguage(language.code)}
-                        disabled={!currentPlan}
-                        className={`rounded-xl border-2 p-3 text-left transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#592941]/30 ${
-                          dprLanguage === language.code
-                            ? "border-[#592941] bg-[#F5F0F2]"
-                            : "border-gray-200 bg-white hover:border-[#592941]/40"
-                        } ${
-                          !currentPlan
-                            ? "cursor-not-allowed opacity-60"
-                            : ""
-                        }`}
-                      >
-                        <span className="block text-sm font-semibold text-gray-900">
-                          {language.label}
-                        </span>
-                        <span className="block text-xs text-gray-500">
-                          {language.native}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-1.5 text-xs text-gray-500">
-                    {t("Choose the language for the generated DPR")}
-                  </p>
-                </div>
-
-                {/* Submit */}
-                <button
-                  onClick={handleDownloadDPR}
-                  disabled={!email.trim() || !isValidEmail(email.trim()) || !currentPlan}
-                  className="w-full py-3 px-4 rounded-xl font-semibold text-white bg-[#592941] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#592941] disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <div className="flex items-center justify-center space-x-2">
-                    <svg
-                      className="w-5 h-5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                      />
-                    </svg>
-                    <span>{t("Get pre-DPR")}</span>
-                  </div>
-                </button>
-
-                {/* What to expect */}
-                <div className="rounded-xl border-l-4 border-[#592941] bg-[#F5F0F2] p-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <svg
-                      className="w-5 h-5 text-[#592941] flex-shrink-0"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7zm2.85 11.1l-.85.6V16h-4v-2.3l-.85-.6C7.8 12.16 7 10.63 7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.63-.8 3.16-2.15 4.1zM12 20h-2c-.55 0-1 .45-1 1s.45 1 1 1h2c.55 0 1-.45 1-1s-.45-1-1-1z" />
-                    </svg>
-                    <p className="text-sm font-semibold text-[#592941]">
-                      {t("What to expect")}
-                    </p>
-                  </div>
-                  <ul className="space-y-1.5 text-sm text-gray-700">
-                    <li className="flex gap-2">
-                      <span className="text-[#592941]">•</span>
-                      {t("Document will be sent to your email")}
-                    </li>
-                    <li className="flex gap-2">
-                      <span className="text-[#592941]">•</span>
-                      {t("Processing may take 5 to 10 minutes")}
-                    </li>
-                    <li className="flex gap-2">
-                      <span className="text-[#592941]">•</span>
-                      {t("Check spam folder if not received")}
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            )}
-
             {currentMenuOption === "upload kml" && (
               <div className="space-y-4">
                 {/* Header Section */}

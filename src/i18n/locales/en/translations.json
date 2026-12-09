@@ -187,5 +187,11 @@
     "Global Access": "Global Access",
     "All Projects": "All Projects",
     "No Project Assigned": "No Project Assigned",
-    "Close": "Close"
+    "Close": "Close",
+    "Choose a planning domain": "Choose a planning domain",
+    "planning_desc_gw": "Water balance & recharge",
+    "planning_desc_swb": "Ponds & waterbody repair",
+    "planning_desc_agri": "Cropping & irrigation",
+    "planning_desc_livelihood": "Non-NRM & community works",
+    "planning_desc_agro": "Plantation site suitability"
 }

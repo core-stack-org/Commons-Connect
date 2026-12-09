@@ -361,5 +361,11 @@
   "Global Access": "ग्लोबल एक्सेस",
   "All Projects": "सभी परियोजनाएं",
   "No Project Assigned": "कोई परियोजना नहीं",
-  "Close": "बंद करें"
+  "Close": "बंद करें",
+  "Choose a planning domain": "नियोजन का क्षेत्र चुनें",
+  "planning_desc_gw": "जल संतुलन और रिचार्ज",
+  "planning_desc_swb": "तालाब और जलस्रोत मरम्मत",
+  "planning_desc_agri": "फसल और सिंचाई कार्य",
+  "planning_desc_livelihood": "गैर-एनआरएम और आजीविका",
+  "planning_desc_agro": "वृक्षारोपण स्थल उपयुक्तता"
 }
