@@ -12,6 +12,8 @@ import NorthIndicator from "../components/NorthIndicator.jsx";
 import  {NREGA_MAPPINGS} from "../store/NregaMapping.jsx";
 import MapControls from "../components/MapControls.jsx";
 import PillButton from "../components/ui/PillButton.jsx";
+import PlanningMenu from "../components/PlanningMenu.jsx";
+import { ChevronUp } from "lucide-react";
 
 
 const Homepage = () => {
@@ -114,25 +116,35 @@ const Homepage = () => {
       {/* 1. Header — hamburger + full-width title + compass */}
       <div className="absolute top-4 left-0 w-full px-4 z-10 pointer-events-none">
         <div className="relative w-full max-w-lg mx-auto flex items-center gap-3">
-          {/* Hamburger — glass pin style */}
+          {/* Hamburger — frosted glass style */}
           <button
-            className="pointer-events-auto flex-shrink-0 w-9 h-9 rounded-md flex items-center justify-center"
-            style={{
-              backgroundColor: "rgba(255,255,255,0.18)",
-              backdropFilter: "blur(10px)",
-              WebkitBackdropFilter: "blur(10px)",
-              border: "1px solid rgba(255,255,255,0.35)",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
-            }}
+            type="button"
+            className="group pointer-events-auto flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center bg-white/18 hover:bg-white/28 backdrop-blur-md border border-white/35 hover:border-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_14px_rgba(0,0,0,0.22)] active:scale-95 transition-all duration-200 cursor-pointer"
             onClick={() => setIsSideMenuOpen(true)}
             aria-label={t("Menu")}
+            aria-expanded={isSideMenuOpen}
           >
-            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-              <rect x="20" y="28" width="60" height="10" rx="5" fill="white" />
-              <rect x="20" y="45" width="60" height="10" rx="5" fill="white" />
-              <rect x="20" y="62" width="60" height="10" rx="5" fill="white" />
-              <ellipse cx="34" cy="22" rx="12" ry="6" fill="rgba(255,255,255,0.35)" />
-            </svg>
+            <span className="flex flex-col items-start justify-center gap-[4px] w-[18px]">
+              <span
+                className={`block h-[2px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-all duration-200 ${
+                  isSideMenuOpen ? "w-[18px] translate-y-[6px] rotate-45" : "w-[18px]"
+                }`}
+              />
+              <span
+                className={`block h-[2px] rounded-full bg-white/90 shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-all duration-200 ${
+                  isSideMenuOpen
+                    ? "w-0 opacity-0"
+                    : "w-[12px] group-hover:w-[18px]"
+                }`}
+              />
+              <span
+                className={`block h-[2px] rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.25)] transition-all duration-200 ${
+                  isSideMenuOpen
+                    ? "w-[18px] -translate-y-[6px] -rotate-45"
+                    : "w-[15px] group-hover:w-[18px]"
+                }`}
+              />
+            </span>
           </button>
 
           {/* Title bubble — full width */}
@@ -159,17 +171,18 @@ const Homepage = () => {
       {/* 2. Top-left controls — GPS / info column, plan selector, NREGA */}
       <MapControls onPlanClick={() => setIsPlanSheetOpen(true)} />
 
-      {/* 3. Bottom buttons */}
-      {isPlanningOpen && (
-        // Tap anywhere outside the menu to close it
-        <div
-          className="absolute inset-0 z-10"
-          onClick={() => setIsPlanningOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      {/* 3. Planning frosted sheet */}
+      <PlanningMenu
+        open={isPlanningOpen}
+        currentPlan={MainStore.currentPlan}
+        onSelect={handleSelect}
+        onSelectPlan={() => setIsPlanSheetOpen(true)}
+        onClose={() => setIsPlanningOpen(false)}
+      />
+
+      {/* 4. Bottom buttons */}
       <div className="absolute left-0 w-full px-4 z-10 pointer-events-auto bottom-[calc(3.25rem+env(safe-area-inset-bottom))]">
-        <div className="flex gap-4 w-full">
+        <div className="flex gap-4 w-full max-w-lg mx-auto">
           {/* ─── RESOURCE MAPPING ───────────────────────────────────────────── */}
           <div className="relative flex-1 min-w-0">
             <PillButton
@@ -192,42 +205,19 @@ const Homepage = () => {
           <div className="relative flex-1 min-w-0">
             <PillButton
               shape="xl"
-              className="w-full"
+              className="w-full gap-1.5"
               aria-expanded={isPlanningOpen}
               onClick={() => setIsPlanningOpen((o) => !o)}
             >
               <span className="truncate">{t("Planning")}</span>
+              <ChevronUp
+                size={16}
+                strokeWidth={2.5}
+                className={`flex-shrink-0 transition-transform duration-200 ${
+                  isPlanningOpen ? "rotate-180" : ""
+                }`}
+              />
             </PillButton>
-
-            {isPlanningOpen && (
-              <div
-                className="
-                    absolute bottom-full mb-4 left-1/2 -translate-x-1/2
-                    w-54 max-w-sm
-                    space-y-4 p-6
-                    rounded-2xl bg-white/20 backdrop-blur-lg border border-white/30
-                    shadow-xl
-                    flex flex-col items-center
-                  "
-              >
-                {[
-                  "Groundwater",
-                  "Surface Waterbodies",
-                  "Agriculture",
-                  "Livelihood",
-                  "Agrohorticulture",
-                ].map((item) => (
-                  <PillButton
-                    key={item}
-                    shape="xl"
-                    className="w-48 h-12"
-                    onClick={() => handleSelect(item)}
-                  >
-                    {t(item)}
-                  </PillButton>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>
