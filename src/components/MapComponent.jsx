@@ -82,6 +82,80 @@ const WATER_STRUCTURE_MAPPING = {
   AGRICULTURE: ["farm pond", "canal", "farm bund", "community pond", "well"],
 };
 
+// Annual Water Balance (mws_layers:deltaG_well_depth_*) styling — matches
+// core-stack-org/landscape-explorer GeoLibre MWS_BINS (6-class rdbu diverging palette, mm).
+const ANNUAL_WATER_BALANCE_YEAR_KEY = /^\d{4}_\d{4}$/;
+
+const MWS_DELTA_G_BINS = [
+  { max: -50, color: "rgba(178, 24, 43, 0.65)" },   // #b2182b  Less than -50 mm
+  { max: -15, color: "rgba(227, 115, 87, 0.65)" },  // #e37357  -50 to -15 mm
+  { max: 0, color: "rgba(244, 203, 187, 0.65)" },   // #f4cbbb  -15 to 0 mm
+  { max: 15, color: "rgba(189, 216, 231, 0.65)" },  // #bdd8e7  0 to 15 mm
+  { max: 50, color: "rgba(89, 156, 200, 0.65)" },   // #599cc8  15 to 50 mm
+  { max: Infinity, color: "rgba(33, 102, 172, 0.65)" }, // #2166ac  More than 50 mm
+];
+
+function parseDeltaGValue(raw) {
+  if (raw == null) return null;
+  let parsed = raw;
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  const num = Number(parsed?.DeltaG);
+  return Number.isFinite(num) ? num : null;
+}
+
+function getFeatureDeltaG(properties, selectedYear) {
+  if (!properties) return null;
+  if (selectedYear && ANNUAL_WATER_BALANCE_YEAR_KEY.test(selectedYear)) {
+    return parseDeltaGValue(properties[selectedYear]);
+  }
+  const values = Object.entries(properties)
+    .filter(([key]) => ANNUAL_WATER_BALANCE_YEAR_KEY.test(key))
+    .map(([, val]) => parseDeltaGValue(val))
+    .filter((v) => v !== null);
+  if (values.length === 0) return null;
+  return values.reduce((sum, v) => sum + v, 0) / values.length;
+}
+
+function getDeltaGFillColor(deltaG) {
+  if (deltaG === null) return "rgba(200, 200, 200, 0.25)";
+  const bin = MWS_DELTA_G_BINS.find((b) => deltaG < b.max);
+  return bin ? bin.color : MWS_DELTA_G_BINS[MWS_DELTA_G_BINS.length - 1].color;
+}
+
+function createGroundwaterMwsStyle(selectedYear, clickedMwsId = null) {
+  return function (feature) {
+    const status = feature.values_;
+    if (clickedMwsId != null && status?.uid === clickedMwsId) {
+      return new Style({
+        stroke: new Stroke({
+          color: "#1AA7EC",
+          width: 2,
+        }),
+        fill: new Fill({
+          color: "rgba(255, 0, 0, 0.0)",
+        }),
+      });
+    }
+
+    const deltaG = getFeatureDeltaG(status, selectedYear);
+    return new Style({
+      stroke: new Stroke({
+        color: "#1AA7EC",
+        width: 1,
+      }),
+      fill: new Fill({
+        color: getDeltaGFillColor(deltaG),
+      }),
+    });
+  };
+}
+
 function getWaterStructureStyle(feature) {
   const status = feature.values_;
   const wbsType = status.wbs_type?.toLowerCase() || "";
@@ -259,6 +333,7 @@ const MapComponent = () => {
   // Dynamically keyed map of yearKey (e.g. "25_26") -> WebGLTileLayer
   const lulcLayersMapRef = useRef({});
   const lulcYearsBlockKeyRef = useRef(null);
+  const clickedGwMwsIdRef = useRef(null);
 
   //?                   Cropping       Drought        Works
   let AgriLayersRefs = [useRef(null), useRef(null), useRef(null)];
@@ -645,60 +720,12 @@ const MapComponent = () => {
           setSelectedResource(deltaGFeature.values_);
           MainStore.setIsGroundWater(true);
           const clickedMwsId = deltaGFeature.get("uid");
+          clickedGwMwsIdRef.current = clickedMwsId;
 
-          groundwaterRefs[0].current.setStyle((feature) => {
-            if (feature.values_.uid === clickedMwsId) {
-              return new Style({
-                stroke: new Stroke({
-                  color: "#1AA7EC",
-                  width: 1,
-                }),
-                fill: new Fill({
-                  color: "rgba(255, 0, 0, 0.0)",
-                }),
-              });
-            } else {
-              const status = feature.values_;
-
-              let tempColor;
-
-              let avgDeltaG = 0;
-
-              for(const key of Object.keys(status)){
-                if(/^\d{4}_\d{4}$/.test(key)){
-                  const data  = JSON.parse(status[key]);
-
-                  avgDeltaG += data.DeltaG
-                }
-              }
-
-              avgDeltaG = avgDeltaG / Object.keys(status).length;
-
-              if (avgDeltaG < -50) {
-                tempColor = "rgba(178, 24, 43, 0.5)";
-              } else if (avgDeltaG >= -50 && avgDeltaG < -15) {
-                tempColor = "rgba(227, 115, 87, 0.5)";
-              } else if (avgDeltaG >= -15 && avgDeltaG < 0) {
-                tempColor = "rgba(244, 203, 187, 0.5)";
-              } else if (avgDeltaG >= 0 && avgDeltaG < 15) {
-                tempColor = "rgba(189, 216, 231, 0.5)";
-              } else if (avgDeltaG >= 15 && avgDeltaG < 50) {
-                tempColor = "rgba(89, 156, 200, 0.5)";
-              } else {
-                tempColor = "rgba(33, 102, 172, 0.5)";
-              }
-
-              return new Style({
-                stroke: new Stroke({
-                  color: "#1AA7EC",
-                  width: 1,
-                }),
-                fill: new Fill({
-                  color: tempColor,
-                }),
-              });
-            }
-          });
+          const activeYear = useMainStore.getState().selectWellDepthYear;
+          groundwaterRefs[0].current.setStyle(
+            createGroundwaterMwsStyle(activeYear, clickedMwsId),
+          );
         }
 
         if (fortnightFeature !== undefined) {
@@ -713,11 +740,16 @@ const MapComponent = () => {
         if (croppingFeature !== undefined) {
           setSelectedResource(croppingFeature.values_);
           MainStore.setIsAgriculture(true);
-          const src = AgriLayersRefs[1].current.getSource().getFeatures();
-          MainStore.setSelectedMwsDrought(
-            src.find((f) => f.get("uid") === croppingFeature.values_.uid)
-              ?.values_ ?? null,
-          );
+          const src =
+            AgriLayersRefs[1].current?.getSource()?.getFeatures() || [];
+          const droughtMatch =
+            src.find(
+              (f) => String(f.get("uid")) === String(croppingFeature.values_.uid),
+            ) ??
+            mapRef.current.forEachFeatureAtPixel(e.pixel, (feature, layer) => {
+              if (layer === AgriLayersRefs[1].current) return feature;
+            });
+          MainStore.setSelectedMwsDrought(droughtMatch?.values_ ?? null);
         }
       });
     } catch (error) {
@@ -1921,45 +1953,11 @@ const MapComponent = () => {
           }
         }
 
-        // MARK: Groundwater MWS map color coding
-        groundwaterRefs[0].current.setStyle(function (feature) {
-          const status = feature.values_;
-          let tempColor;
-          let avgDeltaG = 0;
-
-          for(const key of Object.keys(status)){
-            if(/^\d{4}_\d{4}$/.test(key)){
-              const data  = JSON.parse(status[key]);
-              avgDeltaG += data.DeltaG
-            }
-          }
-
-          avgDeltaG = avgDeltaG / Object.keys(status).length;
-
-          if (avgDeltaG < -50) {
-            tempColor = "rgba(178, 24, 43, 0.5)";
-          } else if (avgDeltaG >= -50 && avgDeltaG < -15) {
-            tempColor = "rgba(227, 115, 87, 0.5)";
-          } else if (avgDeltaG >= -15 && avgDeltaG < 0) {
-            tempColor = "rgba(244, 203, 187, 0.5)";
-          } else if (avgDeltaG >= 0 && avgDeltaG < 15) {
-            tempColor = "rgba(189, 216, 231, 0.5)";
-          } else if (avgDeltaG >= 15 && avgDeltaG < 50) {
-            tempColor = "rgba(89, 156, 200, 0.5)";
-          } else {
-            tempColor = "rgba(33, 102, 172, 0.5)";
-          }
-
-          return new Style({
-            stroke: new Stroke({
-              color: "#1AA7EC",
-              width: 1,
-            }),
-            fill: new Fill({
-              color: tempColor,
-            }),
-          });
-        });
+        // MARK: Groundwater MWS map color coding (Annual Water Balance DeltaG)
+        clickedGwMwsIdRef.current = null;
+        groundwaterRefs[0].current.setStyle(
+          createGroundwaterMwsStyle(useMainStore.getState().selectWellDepthYear),
+        );
 
         mapRef.current.addLayer(groundwaterRefs[2].current);
         mapRef.current.addLayer(groundwaterRefs[currentStep].current);
@@ -1985,42 +1983,40 @@ const MapComponent = () => {
         // Wait for all layers to finish loading their data
         await Promise.allSettled(loadingPromises);
 
-        // Dynamically extract available 5-year Net well-depth periods (e.g. Net2020_25, Net2021_26)
+        // Dynamically extract available annual water balance years (YYYY_YYYY)
         const gwFeatures =
           groundwaterRefs[0].current?.getSource()?.getFeatures() || [];
         if (gwFeatures.length > 0) {
-          const netYearMap = new Map();
+          const yearKeySet = new Set();
           gwFeatures.forEach((feature) => {
             const props = feature.getProperties();
             Object.keys(props).forEach((key) => {
-              const match = key.match(/^Net(\d{4})_(\d{2})$/);
-              if (match) {
-                const startYear = Number(match[1]);
-                const endShort = match[2];
-                const endYear =
-                  Math.floor(startYear / 100) * 100 + Number(endShort);
-                netYearMap.set(startYear, {
-                  value: `${match[1]}_${endShort}`,
-                  label: `${startYear}-${endYear}`,
-                });
+              if (ANNUAL_WATER_BALANCE_YEAR_KEY.test(key)) {
+                yearKeySet.add(key);
               }
             });
           });
-          const dynamicNetYears = Array.from(netYearMap.entries())
-            .sort(([a], [b]) => a - b)
-            .map(([, item]) => item);
-          if (dynamicNetYears.length > 0) {
+          const sortedYearKeys = Array.from(yearKeySet).sort();
+          if (sortedYearKeys.length > 0) {
+            const dynamicYears = [
+              { value: "ALL", label: "All Years (Avg)" },
+              ...sortedYearKeys.map((key) => {
+                const [start, end] = key.split("_");
+                return { value: key, label: `${start}-${end.slice(-2)}` };
+              }),
+            ];
             const prevYears = useMainStore.getState().wellDepthYears;
             const currentSelected = useMainStore.getState().selectWellDepthYear;
-            MainStore.setWellDepthYears(dynamicNetYears);
-            if (
+            MainStore.setWellDepthYears(dynamicYears);
+            const nextSelected =
               prevYears.length === 0 ||
-              !dynamicNetYears.some((y) => y.value === currentSelected)
-            ) {
-              MainStore.setSelectedWellDepthYear(
-                dynamicNetYears[dynamicNetYears.length - 1].value,
-              );
-            }
+              !dynamicYears.some((y) => y.value === currentSelected)
+                ? sortedYearKeys[sortedYearKeys.length - 1]
+                : currentSelected;
+            MainStore.setSelectedWellDepthYear(nextSelected);
+            groundwaterRefs[0].current.setStyle(
+              createGroundwaterMwsStyle(nextSelected, clickedGwMwsIdRef.current),
+            );
           }
         }
       } catch (error) {
@@ -2686,45 +2682,12 @@ const MapComponent = () => {
 
   useEffect(() => {
     if (groundwaterRefs[0].current !== null) {
-      groundwaterRefs[0].current.setStyle(function (feature) {
-        const status = feature.values_;
-        let tempColor;
-
-        let avgDeltaG = 0;
-
-        for(const key of Object.keys(status)){
-          if(/^\d{4}_\d{4}$/.test(key)){
-            const data  = JSON.parse(status[key]);
-            avgDeltaG += data.DeltaG
-          }
-        }
-        
-        avgDeltaG = avgDeltaG / Object.keys(status).length;
-
-       if (avgDeltaG < -50) {
-          tempColor = "rgba(178, 24, 43, 0.5)";
-        } else if (avgDeltaG >= -50 && avgDeltaG < -15) {
-          tempColor = "rgba(227, 115, 87, 0.5)";
-        } else if (avgDeltaG >= -15 && avgDeltaG < 0) {
-          tempColor = "rgba(244, 203, 187, 0.5)";
-        } else if (avgDeltaG >= 0 && avgDeltaG < 15) {
-          tempColor = "rgba(189, 216, 231, 0.5)";
-        } else if (avgDeltaG >= 15 && avgDeltaG < 50) {
-          tempColor = "rgba(89, 156, 200, 0.5)";
-        } else {
-          tempColor = "rgba(33, 102, 172, 0.5)";
-        }
-
-        return new Style({
-          stroke: new Stroke({
-            color: "#1AA7EC",
-            width: 1,
-          }),
-          fill: new Fill({
-            color: tempColor,
-          }),
-        });
-      });
+      groundwaterRefs[0].current.setStyle(
+        createGroundwaterMwsStyle(
+          MainStore.selectWellDepthYear,
+          clickedGwMwsIdRef.current,
+        ),
+      );
     }
   }, [MainStore.selectWellDepthYear]);
 

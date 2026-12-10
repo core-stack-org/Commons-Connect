@@ -27,16 +27,21 @@ const Groundwater = () => {
     const LayersStore = useLayersStore((state) => state);
     const navigate = useNavigate();
 
-    const FALLBACK_NET_YEARS = [
-        { value: "2017_22", label: "2017-2022" },
-        { value: "2018_23", label: "2018-2023" },
-        { value: "2019_24", label: "2019-2024" },
-        { value: "2020_25", label: "2020-2025" },
+    const FALLBACK_WELL_DEPTH_YEARS = [
+        { value: "ALL", label: "All Years (Avg)" },
+        { value: "2017_2018", label: "2017-18" },
+        { value: "2018_2019", label: "2018-19" },
+        { value: "2019_2020", label: "2019-20" },
+        { value: "2020_2021", label: "2020-21" },
+        { value: "2021_2022", label: "2021-22" },
+        { value: "2022_2023", label: "2022-23" },
+        { value: "2023_2024", label: "2023-24" },
+        { value: "2024_2025", label: "2024-25" },
     ];
-    const netYears =
+    const wellDepthYearOptions =
         MainStore.wellDepthYears.length > 0
             ? MainStore.wellDepthYears
-            : FALLBACK_NET_YEARS;
+            : FALLBACK_WELL_DEPTH_YEARS;
 
     const [selectedLayer, setSelectedLayer] = useState("CLART");
     const [selectedSiteLayer, setSelectedSiteLayer] = useState("StreamOrder");
@@ -198,8 +203,8 @@ const Groundwater = () => {
                             style={{ backgroundColor: "#D6D5C9", color: "#592941" }}
                         >
                             <span>
-                                {netYears.find((y) => y.value === MainStore.selectWellDepthYear)?.label ||
-                                    netYears[netYears.length - 1]?.label}
+                                {wellDepthYearOptions.find((y) => y.value === MainStore.selectWellDepthYear)?.label ||
+                                    wellDepthYearOptions[wellDepthYearOptions.length - 1]?.label}
                             </span>
                             <svg
                                 width="12" height="12" viewBox="0 0 24 24" fill="none"
@@ -212,10 +217,10 @@ const Groundwater = () => {
 
                         {yearDropdownOpen && (
                             <div
-                                className="absolute left-0 top-full mt-1 rounded-xl shadow-lg overflow-hidden z-20"
+                                className="absolute left-0 top-full mt-1 rounded-xl shadow-lg overflow-y-auto max-h-60 z-20"
                                 style={{ backgroundColor: "#D6D5C9", minWidth: "100%" }}
                             >
-                                {netYears.map((yr) => (
+                                {wellDepthYearOptions.map((yr) => (
                                     <button
                                         key={yr.value}
                                         type="button"

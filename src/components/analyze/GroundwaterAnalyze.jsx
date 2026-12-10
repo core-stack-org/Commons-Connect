@@ -53,7 +53,7 @@ const getAgrYearKeyFromDate = (isoDate) => {
   return `${startYear}_${startYear + 1}`;
 };
 
-const CAPSULE_KEYS = ["DeltaG", "Precipitation", "RunOff", "ET", "WellDepth"];
+const CAPSULE_KEYS = ["DeltaG", "Precipitation", "RunOff", "ET"];
 const cardClass =
   "rounded-2xl bg-white border border-slate-200 p-3.5 text-center shadow-[0_8px_24px_rgba(15,23,42,0.08)]";
 
@@ -216,13 +216,11 @@ const GroundwaterAnalyze = () => {
         </div>
 
         {hasAnnual ? (
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {CAPSULE_KEYS.map((k, index) => (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {CAPSULE_KEYS.map((k) => (
               <div
                 key={k}
-                className={`${cardClass} ${
-                  index === CAPSULE_KEYS.length - 1 ? "col-span-2 sm:col-span-1" : ""
-                }`}
+                className={cardClass}
               >
                 <div className="min-h-10 flex items-center justify-center text-[13px] leading-snug font-medium tracking-wide text-slate-500">
                   {t(k)}

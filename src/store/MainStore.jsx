@@ -156,7 +156,7 @@
         isAgriculture: false,
         selectedMWSDrought: null,
         wellDepthYears: [],
-        selectWellDepthYear: "2020_25",
+        selectWellDepthYear: "ALL",
 
         setSettlementName: (stat) => set({ settlementName: stat }),
         setMarkerPlaced: (stat) => set({ isMarkerPlaced: stat }),
