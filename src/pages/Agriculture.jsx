@@ -46,16 +46,12 @@ const Agriculture = () => {
         };
     }, [MainStore.currentStep]);
 
-    const years = [
-        "17-18",
-        "18-19",
-        "19-20",
-        "20-21",
-        "21-22",
-        "22-23",
-        "23-24",
-        "24-25",
-    ];
+    const years = MainStore.lulcYears;
+    const activeYearIdx =
+        years.length > 0
+            ? Math.min(Math.max(0, MainStore.lulcYearIdx), years.length - 1)
+            : 0;
+    const sliderHeight = Math.min(280, Math.max(120, (years.length - 1) * 35));
 
     const [selectedLayer, setSelectedLayer] = useState("CLART");
 
@@ -135,28 +131,33 @@ const Agriculture = () => {
             <MapControls />
 
             {/* ─── Vertical Year Slider (step 0 only) - On left side ─── */}
-            {MainStore.currentStep === 0 && (
+            {MainStore.currentStep === 0 && years.length > 0 && (
                 <div className="absolute top-69 left-4 z-10 pointer-events-auto">
+                    {years.length === 1 ? (
+                        <span className="text-xs font-bold px-2 py-1 rounded-lg text-white bg-[#592941]">
+                            {years[0].label}
+                        </span>
+                    ) : (
                     <div className="flex items-center gap-2">
                         {/* Vertical slider */}
-                        <div className="relative" style={{ height: "280px" }}>
+                        <div className="relative" style={{ height: `${sliderHeight}px` }}>
                             <input
                                 type="range"
                                 min="0"
                                 max={years.length - 1}
                                 step="1"
-                                value={MainStore.lulcYearIdx}
+                                value={activeYearIdx}
                                 onChange={handleYearChange}
                                 orient="vertical"
                                 className="vertical-slider"
                                 style={{
-                                    width: "280px",
+                                    width: `${sliderHeight}px`,
                                     height: "8px",
                                     transform: "rotate(-90deg)",
                                     transformOrigin: "left top",
                                     position: "absolute",
                                     left: "4px",
-                                    top: "280px",
+                                    top: `${sliderHeight}px`,
                                 }}
                             />
                         </div>
@@ -164,7 +165,7 @@ const Agriculture = () => {
                         {/* Year labels with tick marks */}
                         <div
                             className="flex flex-col justify-between"
-                            style={{ height: "280px" }}
+                            style={{ height: `${sliderHeight}px` }}
                         >
                             {years
                                 .slice()
@@ -173,33 +174,38 @@ const Agriculture = () => {
                                     const actualIndex =
                                         years.length - 1 - index;
                                     return (
-                                        <div
-                                            key={year}
-                                            className="flex items-center gap-1"
+                                        <button
+                                            type="button"
+                                            key={year.key}
+                                            onClick={() =>
+                                                MainStore.setLulcYearIdx(actualIndex)
+                                            }
+                                            className="flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0 text-left"
                                         >
                                             {/* Tick mark */}
                                             <div
                                                 className={`h-0.5 w-3 transition-colors duration-200 ${actualIndex ===
-                                                    MainStore.lulcYearIdx
+                                                    activeYearIdx
                                                     ? "bg-[#592941]"
                                                     : "bg-gray-400"
                                                     }`}
                                             />
                                             {/* Year label with capsule background */}
                                             <span
-                                                className={`text-xs font-bold transition-all duration-200 px-2 py-1 rounded-lg ${actualIndex ===
-                                                    MainStore.lulcYearIdx
+                                                className={`text-xs font-bold transition-all duration-200 px-2 py-0.5 rounded-lg ${actualIndex ===
+                                                    activeYearIdx
                                                     ? "text-white bg-[#592941]"
                                                     : "text-white bg-transparent"
                                                     }`}
                                             >
-                                                {year}
+                                                {year.label}
                                             </span>
-                                        </div>
+                                        </button>
                                     );
                                 })}
                         </div>
                     </div>
+                    )}
 
                     {/* Custom slider styles */}
                     <style jsx>{`

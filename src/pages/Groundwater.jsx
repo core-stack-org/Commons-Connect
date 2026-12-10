@@ -27,12 +27,16 @@ const Groundwater = () => {
     const LayersStore = useLayersStore((state) => state);
     const navigate = useNavigate();
 
-    const NET_YEARS = [
+    const FALLBACK_NET_YEARS = [
         { value: "2017_22", label: "2017-2022" },
         { value: "2018_23", label: "2018-2023" },
         { value: "2019_24", label: "2019-2024" },
         { value: "2020_25", label: "2020-2025" },
     ];
+    const netYears =
+        MainStore.wellDepthYears.length > 0
+            ? MainStore.wellDepthYears
+            : FALLBACK_NET_YEARS;
 
     const [selectedLayer, setSelectedLayer] = useState("CLART");
     const [selectedSiteLayer, setSelectedSiteLayer] = useState("StreamOrder");
@@ -193,7 +197,10 @@ const Groundwater = () => {
                             className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium shadow-sm cursor-pointer"
                             style={{ backgroundColor: "#D6D5C9", color: "#592941" }}
                         >
-                            <span>{NET_YEARS.find((y) => y.value === MainStore.selectWellDepthYear)?.label}</span>
+                            <span>
+                                {netYears.find((y) => y.value === MainStore.selectWellDepthYear)?.label ||
+                                    netYears[netYears.length - 1]?.label}
+                            </span>
                             <svg
                                 width="12" height="12" viewBox="0 0 24 24" fill="none"
                                 stroke="#592941" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
@@ -208,7 +215,7 @@ const Groundwater = () => {
                                 className="absolute left-0 top-full mt-1 rounded-xl shadow-lg overflow-hidden z-20"
                                 style={{ backgroundColor: "#D6D5C9", minWidth: "100%" }}
                             >
-                                {NET_YEARS.map((yr) => (
+                                {netYears.map((yr) => (
                                     <button
                                         key={yr.value}
                                         type="button"

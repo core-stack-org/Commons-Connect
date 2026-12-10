@@ -149,11 +149,13 @@
         markerCoords: null,
         selectedResource: null,
         fortnightData: null,
-        lulcYearIdx: 7,
+        lulcYears: [],
+        lulcYearIdx: 0,
         isWaterbody: false,
         isGroundWater: false,
         isAgriculture: false,
         selectedMWSDrought: null,
+        wellDepthYears: [],
         selectWellDepthYear: "2020_25",
 
         setSettlementName: (stat) => set({ settlementName: stat }),
@@ -165,11 +167,13 @@
         setFortnightData: (stat) => set({ fortnightData: stat }),
         setSelectedResource: (stat) => set({ selectedResource: stat }),
         setMarkerCoords: (stat) => set({ markerCoords: stat }),
+        setLulcYears: (years) => set({ lulcYears: years }),
         setLulcYearIdx: (stat) => set({ lulcYearIdx: stat }),
         setIsWaterBody: (stat) => set({ isWaterbody: stat }),
         setIsGroundWater: (stat) => set({ isGroundWater: stat }),
         setSelectedMwsDrought: (stat) => set({ selectedMWSDrought: stat }),
         setIsAgriculture: (stat) => set({ isAgriculture: stat }),
+        setWellDepthYears: (years) => set({ wellDepthYears: years }),
         setSelectedWellDepthYear: (stat) => set({ selectWellDepthYear: stat }),
 
         //? NREGA Hooks
