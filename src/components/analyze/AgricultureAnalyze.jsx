@@ -68,7 +68,7 @@ const AgricultureAnalyze = () => {
     const droughtYears = useMemo(() => {
         return extractYearsFromKeys(
             selectedMWSDrought,
-            /^(?:drought_labels|number_of_weeks_in_mild_drought|total_dryspell_weeks|drlb)_(\d{4})$/,
+            /^(?:drought_labels|number_of_weeks_in_mild_drought|number_of_weeks_in_moderate_drought|number_of_weeks_in_severe_drought|total_dryspell_weeks|drlb|drysp)_(\d{4})$/,
         );
     }, [selectedMWSDrought]);
 
@@ -158,23 +158,35 @@ const AgricultureAnalyze = () => {
     }, [year, selectedMWSDrought, selectedResource, droughtYears]);
 
     const hasAnnual = Object.keys(annual).length > 0;
-    const hasDroughtData =
-        hasAnnual &&
-        droughtYears.includes(year) &&
-        (annual["Mild Drought"] > 0 ||
-            annual["Moderate Drought"] > 0 ||
-            annual["Severe Drought"] > 0 ||
-            annual["Dry Spells"] > 0);
+    const hasDroughtData = Boolean(
+        hasAnnual && selectedMWSDrought && droughtYears.includes(year),
+    );
 
     // Update slider index when YEARS changes
     useEffect(() => {
         setIdx(YEARS.length - 1);
     }, [YEARS]);
 
+    // Destroy all Chart.js instances on unmount
     useEffect(() => {
-        if (!chartRef.current) return;
+        return () => {
+            if (chartInstanceRef.current) {
+                chartInstanceRef.current.destroy();
+                chartInstanceRef.current = null;
+            }
+            if (cropChartInstanceRef.current) {
+                cropChartInstanceRef.current.destroy();
+                cropChartInstanceRef.current = null;
+            }
+            if (lineChartInstanceRef.current) {
+                lineChartInstanceRef.current.destroy();
+                lineChartInstanceRef.current = null;
+            }
+        };
+    }, []);
 
-        if (!hasDroughtData) {
+    useEffect(() => {
+        if (!hasDroughtData || !chartRef.current) {
             if (chartInstanceRef.current) {
                 chartInstanceRef.current.destroy();
                 chartInstanceRef.current = null;
@@ -182,17 +194,20 @@ const AgricultureAnalyze = () => {
             return;
         }
 
+        const counts = [
+            annual["Mild Drought"],
+            annual["Moderate Drought"],
+            annual["Severe Drought"],
+            annual["Dry Spells"],
+        ];
+        const maxCount = Math.max(...counts, 0);
+
         const data = {
             labels: ["Mild", "Moderate", "Severe", "Dryspell"],
             datasets: [
                 {
                     label: `Drought Frequency (${agrFullLabel(year)})`,
-                    data: [
-                        annual["Mild Drought"],
-                        annual["Moderate Drought"],
-                        annual["Severe Drought"],
-                        annual["Dry Spells"],
-                    ],
+                    data: counts,
                     backgroundColor: [
                         "#F4D03F",
                         "#EB984E",
@@ -205,10 +220,20 @@ const AgricultureAnalyze = () => {
             ],
         };
 
+        if (
+            chartInstanceRef.current &&
+            chartInstanceRef.current.canvas !== chartRef.current
+        ) {
+            chartInstanceRef.current.destroy();
+            chartInstanceRef.current = null;
+        }
+
         const ctx = chartRef.current.getContext("2d");
         if (chartInstanceRef.current) {
             chartInstanceRef.current.data = data;
             chartInstanceRef.current.options.scales.x.title.text = `Year: ${agrFullLabel(year)}`;
+            chartInstanceRef.current.options.scales.y.suggestedMax =
+                maxCount === 0 ? 5 : undefined;
             chartInstanceRef.current.update();
         } else {
             chartInstanceRef.current = new Chart(ctx, {
@@ -220,6 +245,7 @@ const AgricultureAnalyze = () => {
                     scales: {
                         y: {
                             beginAtZero: true,
+                            suggestedMax: maxCount === 0 ? 5 : undefined,
                             ticks: { precision: 0 },
                             title: {
                                 display: true,
@@ -239,7 +265,13 @@ const AgricultureAnalyze = () => {
     }, [year, annual, hasDroughtData]);
 
     useEffect(() => {
-        if (!cropChartRef.current || !totalCropableAreaKey) return;
+        if (!cropChartRef.current || !totalCropableAreaKey) {
+            if (cropChartInstanceRef.current) {
+                cropChartInstanceRef.current.destroy();
+                cropChartInstanceRef.current = null;
+            }
+            return;
+        }
 
         const totalCrop = selectedResource[totalCropableAreaKey] || 0;
         const single = selectedResource[`single_cropped_area_${year}`] || 0;
@@ -252,6 +284,14 @@ const AgricultureAnalyze = () => {
                 cropChartInstanceRef.current = null;
             }
             return;
+        }
+
+        if (
+            cropChartInstanceRef.current &&
+            cropChartInstanceRef.current.canvas !== cropChartRef.current
+        ) {
+            cropChartInstanceRef.current.destroy();
+            cropChartInstanceRef.current = null;
         }
 
         const singlePct = (single / totalCrop) * 100;
@@ -322,7 +362,21 @@ const AgricultureAnalyze = () => {
 
     // Line chart effect - use all available cropping years
     useEffect(() => {
-        if (!lineChartRef.current || croppingYears.length === 0) return;
+        if (!lineChartRef.current || croppingYears.length === 0) {
+            if (lineChartInstanceRef.current) {
+                lineChartInstanceRef.current.destroy();
+                lineChartInstanceRef.current = null;
+            }
+            return;
+        }
+
+        if (
+            lineChartInstanceRef.current &&
+            lineChartInstanceRef.current.canvas !== lineChartRef.current
+        ) {
+            lineChartInstanceRef.current.destroy();
+            lineChartInstanceRef.current = null;
+        }
 
         const dataPoints = croppingYears.map(
             (year) => selectedResource[`cropping_intensity_${year}`] || 0,

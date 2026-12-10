@@ -111,7 +111,7 @@ const Bottomsheet = () => {
     const layerStoreNameMapping = {
         AdminBoundary: "Admin Boundary",
         NregaLayer: "NREGA Layer",
-        WellDepth: "Well Depth",
+        WellDepth: "Water Balance",
         DrainageLayer: "Drainage Layer",
         SettlementLayer: "Settlement Layer",
         WellLayer: "Well Layer",

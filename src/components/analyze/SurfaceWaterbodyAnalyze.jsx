@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -23,14 +23,41 @@ const agrShortKey = (y) => `${String(y).slice(-2)}-${String(y + 1).slice(-2)}`;
 // 2017 → "'17-18"  (compact slider tick)
 const agrShortLabel = (y) => `'${agrShortKey(y)}`;
 
-const YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023];
+const FALLBACK_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023];
+
+const extractSwbYears = (resource) => {
+  if (!resource) return [];
+  const years = new Set();
+  Object.keys(resource).forEach((key) => {
+    const match = key.match(/^(?:k|kr|krz)_(\d{2})-(\d{2})$/);
+    if (match) {
+      const startTwo = Number(match[1]);
+      if (!Number.isNaN(startTwo)) {
+        years.add(2000 + startTwo);
+      }
+    }
+  });
+  return Array.from(years).sort((a, b) => a - b);
+};
 
 const SurfaceWaterBodies = () => {
-  const [idx, setIdx] = useState(YEARS.length - 1);
-  const year = YEARS[idx];
-  const yearKey = agrShortKey(year);
   const MainStore = useMainStore((s) => s);
   const { t } = useTranslation();
+
+  const YEARS = useMemo(() => {
+    const extracted = extractSwbYears(MainStore.selectedResource);
+    return extracted.length > 0 ? extracted : FALLBACK_YEARS;
+  }, [MainStore.selectedResource]);
+
+  const [idx, setIdx] = useState(YEARS.length - 1);
+
+  useEffect(() => {
+    setIdx(YEARS.length - 1);
+  }, [YEARS]);
+
+  const safeIdx = Math.min(Math.max(0, idx), YEARS.length - 1);
+  const year = YEARS[safeIdx];
+  const yearKey = agrShortKey(year);
 
   /* acreage (area_ored hectares → acres) */
   const acreage = useMemo(() => {
@@ -60,7 +87,7 @@ const SurfaceWaterBodies = () => {
       },
       isZero: dataArr.every((v) => v === 0),
     };
-  }, [idx, MainStore.selectedResource, yearKey, year, t]);
+  }, [MainStore.selectedResource, yearKey, year, t]);
 
   const toggleFormsUrl = () => {
     MainStore.setIsForm(true);
@@ -161,19 +188,19 @@ const SurfaceWaterBodies = () => {
               <div className="flex justify-between relative">
                 {YEARS.map((y, index) => {
                   const showLabel =
-                    index === 0 || index === YEARS.length - 1 || index === idx;
+                    index === 0 || index === YEARS.length - 1 || index === safeIdx;
 
                   return (
                     <div key={y} className="flex flex-col items-center relative flex-1">
                       <div
                         className={`w-0.5 transition-all duration-200 ${
-                          index === idx ? "h-4 bg-[#592941]" : "h-2 bg-gray-400"
+                          index === safeIdx ? "h-4 bg-[#592941]" : "h-2 bg-gray-400"
                         }`}
                       />
                       {showLabel && (
                         <span
                           className={`text-xs font-medium mt-1 transition-colors duration-200 ${
-                            index === idx ? "text-[#592941] font-bold" : "text-gray-500"
+                            index === safeIdx ? "text-[#592941] font-bold" : "text-gray-500"
                           }`}
                         >
                           {agrShortLabel(y)}
@@ -190,7 +217,7 @@ const SurfaceWaterBodies = () => {
               min="0"
               max={YEARS.length - 1}
               step="1"
-              value={idx}
+              value={safeIdx}
               onChange={(e) => setIdx(Number(e.target.value))}
               className="w-full accent-[#592941] h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider-swb"
             />
