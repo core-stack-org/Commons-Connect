@@ -7,6 +7,7 @@ import {
   Compass,
   Droplets,
   Sprout,
+  TreePine,
   Trees,
   Waves,
   X,
@@ -52,7 +53,14 @@ const PLANNING_SECTIONS = [
     icon: Trees,
     badgeClass:
       "bg-emerald-500/12 text-emerald-700 border-emerald-500/20 group-hover:bg-[#592941] group-hover:text-white group-hover:border-[#592941]",
-    wide: true,
+  },
+  {
+    id: "Forest Restoration",
+    labelKey: "Forest Restoration",
+    descKey: "planning_desc_forest_restoration",
+    icon: TreePine,
+    badgeClass:
+      "bg-green-600/12 text-green-700 border-green-600/20 group-hover:bg-[#592941] group-hover:text-white group-hover:border-[#592941]",
   },
 ];
 

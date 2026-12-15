@@ -43,6 +43,7 @@ import agrohorticultureTreeIcon from "../assets/agrohorticulture_tree.svg";
 import RechargeIconMaintenance from "../assets/recharge_icon_maintenance.svg";
 import IrrigationIconMaintenance from "../assets/irrigation_icon_maintenance.svg";
 import { getStreamOrderSld } from "../assets/streamOrderColors.js";
+import { getForestRestorationSld } from "../assets/forestRestorationColors.js";
 
 const WATER_STRUCTURE_MAPPING = {
   GROUNDWATER: [
@@ -345,6 +346,9 @@ const MapComponent = () => {
   //?                   Site Suitability Raster, Terrain Mask Layer
   let AgrohorticulureRefs = [useRef(null), useRef(null)];
   let AgrohorticulureWorksRef = useRef(null);
+
+  //?                   Overall Tree Health Raster
+  let ForestRestorationRefs = [useRef(null)];
 
   const isValidCoordinate = (coords) =>
     Array.isArray(coords) &&
@@ -1749,6 +1753,22 @@ const MapComponent = () => {
       if (AgrohorticulureWorksRef.current !== null) {
         mapRef.current.addLayer(AgrohorticulureWorksRef.current);
       }
+    } else if (currentScreen === "ForestRestoration") {
+      layerCollection
+        .getArray()
+        .slice()
+        .forEach((layer) => {
+          if (
+            layer !== baseLayerRef.current &&
+            layer !== AdminLayerRef.current
+          ) {
+            layerCollection.remove(layer);
+          }
+        });
+
+      if (ForestRestorationRefs[0].current !== null) {
+        mapRef.current.addLayer(ForestRestorationRefs[0].current);
+      }
     }
   };
 
@@ -2363,6 +2383,36 @@ const MapComponent = () => {
       if (AgrohorticulureWorksRef.current !== null) {
         mapRef.current.addLayer(AgrohorticulureWorksRef.current);
       }
+    } else if (currentScreen === "ForestRestoration") {
+      layerCollection
+        .getArray()
+        .slice()
+        .forEach((layer) => {
+          if (
+            layer !== baseLayerRef.current &&
+            layer !== AdminLayerRef.current
+          ) {
+            layerCollection.remove(layer);
+          }
+        });
+
+      // Fetch Overall Tree Health raster layer if not already loaded
+      if (ForestRestorationRefs[0].current === null) {
+        const layerName = `overall_change_raster_${districtName}_${blockName}`;
+        const OverallTreeHealthLayer = await getImageLayer(
+          "tree_overall_raster",
+          layerName,
+          true,
+          "",
+          getForestRestorationSld(`tree_overall_raster:${layerName}`),
+        );
+        OverallTreeHealthLayer.setOpacity(0.6);
+        ForestRestorationRefs[0].current = OverallTreeHealthLayer;
+      }
+
+      if (ForestRestorationRefs[0].current !== null) {
+        mapRef.current.addLayer(ForestRestorationRefs[0].current);
+      }
     }
     setIsLoading(false);
   };
@@ -2837,6 +2887,54 @@ const MapComponent = () => {
       mapRef.current.addLayer(assetsLayerRefs[2].current);
     }
   }, [MainStore.groudwaterLayerToggle]);
+
+  // Handle Forest Restoration layer toggle (CLART / Canopy Potential) after point selection
+  useEffect(() => {
+    const updateForestRestorationLayer = async () => {
+      if (
+        mapRef.current === null ||
+        currentScreen !== "ForestRestoration" ||
+        MainStore.forestRestorationLayerToggle === null
+      ) {
+        return;
+      }
+
+      const layerCollection = mapRef.current.getLayers();
+      layerCollection
+        .getArray()
+        .slice()
+        .forEach((layer) => {
+          if (
+            layer !== baseLayerRef.current &&
+            layer !== AdminLayerRef.current &&
+            layer !== MapMarkerRef.current
+          ) {
+            layerCollection.remove(layer);
+          }
+        });
+
+      if (MainStore.forestRestorationLayerToggle === "CLART") {
+        setIsLoading(true);
+        if (ClartLayerRef.current === null) {
+          const ClartLayer = await getImageLayer(
+            "clart",
+            `${districtName}_${blockName}_clart`,
+            true,
+            "",
+          );
+          ClartLayer.setOpacity(0.4);
+          ClartLayerRef.current = ClartLayer;
+        }
+        if (ClartLayerRef.current !== null) {
+          mapRef.current.addLayer(ClartLayerRef.current);
+        }
+        setIsLoading(false);
+      }
+      // CanopyPotential layer will be added here once configured
+    };
+
+    updateForestRestorationLayer();
+  }, [MainStore.forestRestorationLayerToggle, currentScreen]);
 
   // useEffect(() => {
   //     if(mapRef.current === null) return;

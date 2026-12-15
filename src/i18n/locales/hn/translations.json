@@ -367,5 +367,17 @@
   "planning_desc_swb": "तालाब और जलस्रोत मरम्मत",
   "planning_desc_agri": "फसल और सिंचाई कार्य",
   "planning_desc_livelihood": "गैर-एनआरएम और आजीविका",
-  "planning_desc_agro": "वृक्षारोपण स्थल उपयुक्तता"
+  "planning_desc_agro": "वृक्षारोपण स्थल उपयुक्तता",
+  "Forest Restoration": "वन पुनर्स्थापन",
+  "planning_desc_forest_restoration": "वन और पारिस्थितिकी पुनर्स्थापन",
+  "info_forest_restoration_1": "यह स्क्रीन वन पुनर्स्थापन कार्यों की योजना बनाने और प्रबंधन करने में मदद करती है।",
+  "Forest Change Classification": "वन परिवर्तन वर्गीकरण",
+  "Afforestation": "वनीकरण",
+  "Improvement": "सुधार",
+  "No Change (Transparent)": "कोई परिवर्तन नहीं (पारदर्शी)",
+  "Partially Degraded": "आंशिक रूप से क्षरित",
+  "Degradation": "क्षरण",
+  "Deforestation": "वनों की कटाई",
+  "Missing Data": "डेटा अनुपलब्ध",
+  "Canopy Potential": "कैनोपी क्षमता"
 }

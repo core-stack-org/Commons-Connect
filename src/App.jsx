@@ -18,6 +18,7 @@ import SurfaceWaterBodies from "./pages/SurfaceWaterbodies";
 import Agriculture from "./pages/Agriculture";
 import Livelihood from "./pages/Livelihood";
 import Agrohorticulture from "./pages/Agrohorticulture";
+import ForestRestoration from "./pages/ForestRestoration";
 import InfoBox from "./components/InfoBox";
 
 function App() {
@@ -147,6 +148,10 @@ function App() {
                                 <Route
                                     path="/agrohorticulture"
                                     element={<Agrohorticulture />}
+                                />
+                                <Route
+                                    path="/forest-restoration"
+                                    element={<ForestRestoration />}
                                 />
                             </Routes>
                         </BrowserRouter>
