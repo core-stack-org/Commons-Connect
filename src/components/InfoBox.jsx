@@ -18,6 +18,9 @@ const InfoBox = () => {
   const isAgrohorticultureMaskActive = useMainStore(
     (state) => state.isAgrohorticultureMaskActive,
   );
+  const forestRestorationLayerToggle = useMainStore(
+    (state) => state.forestRestorationLayerToggle,
+  );
 
   const { t } = useTranslation();
   const isHome = currentScreen === "HomeScreen";
@@ -626,6 +629,111 @@ const InfoBox = () => {
             <span>{t("Unsuitable")}</span>
           </div>
         </div>
+      </>
+    ),
+    ForestRestoration: (
+      <>
+        <h2 className="text-lg font-semibold mb-2">
+          {t("Forest Restoration")}
+        </h2>
+        <p className="text-gray-700 text-sm mb-4">
+          {t("info_forest_restoration_1")}
+        </p>
+        {forestRestorationLayerToggle === "CLART" ? (
+          <>
+            <h3 className="font-extrabold mt-1 mb-1 text-lg underline">
+              {t("CLART Legend")}
+            </h3>
+            <div className="mt-2 space-y-2">
+              <div className="flex items-center">
+                <div className="w-6 h-6 rounded bg-gray-100 mr-3"></div>
+                <span>{t("Empty")}</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-6 h-6 rounded bg-green-400 mr-3"></div>
+                <span>{t("Good recharge")}</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-6 h-6 rounded bg-yellow-300 mr-3"></div>
+                <span>{t("Moderate recharge")}</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-6 h-6 rounded bg-purple-700 mr-3"></div>
+                <span>{t("Regeneration")}</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-6 h-6 rounded bg-blue-500 mr-3"></div>
+                <span>{t("High runoff zone")}</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-6 h-6 rounded bg-red-600 mr-3"></div>
+                <span>{t("Surface water harvesting")}</span>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <h3 className="font-extrabold mt-1 mb-1 text-lg underline">
+              {t("Forest Change Classification")}
+            </h3>
+            <div className="mt-2 space-y-2">
+              <div className="flex items-center">
+                <div
+                  className="w-6 h-6 rounded mr-3"
+                  style={{ backgroundColor: "#007500" }}
+                ></div>
+                <span>{t("Afforestation")}</span>
+              </div>
+              <div className="flex items-center">
+                <div
+                  className="w-6 h-6 rounded mr-3"
+                  style={{ backgroundColor: "#8AFF8A" }}
+                ></div>
+                <span>{t("Improvement")}</span>
+              </div>
+              <div className="flex items-center">
+                <div
+                  className="w-6 h-6 rounded mr-3 border border-gray-300"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(45deg, #d1d5db 25%, transparent 25%), linear-gradient(-45deg, #d1d5db 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #d1d5db 75%), linear-gradient(-45deg, transparent 75%, #d1d5db 75%)",
+                    backgroundSize: "8px 8px",
+                    backgroundPosition: "0 0, 0 4px, 4px -4px, -4px 0",
+                  }}
+                ></div>
+                <span>{t("No Change (Transparent)")}</span>
+              </div>
+              <div className="flex items-center">
+                <div
+                  className="w-6 h-6 rounded mr-3"
+                  style={{ backgroundColor: "#DEE64C" }}
+                ></div>
+                <span>{t("Partially Degraded")}</span>
+              </div>
+              <div className="flex items-center">
+                <div
+                  className="w-6 h-6 rounded mr-3"
+                  style={{ backgroundColor: "#FFA500" }}
+                ></div>
+                <span>{t("Degradation")}</span>
+              </div>
+              <div className="flex items-center">
+                <div
+                  className="w-6 h-6 rounded mr-3"
+                  style={{ backgroundColor: "#FF0000" }}
+                ></div>
+                <span>{t("Deforestation")}</span>
+              </div>
+              <div className="flex items-center">
+                <div
+                  className="w-6 h-6 rounded mr-3"
+                  style={{ backgroundColor: "#000000" }}
+                ></div>
+                <span>{t("Missing Data")}</span>
+              </div>
+            </div>
+          </>
+        )}
       </>
     ),
   };

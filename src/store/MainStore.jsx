@@ -23,6 +23,7 @@
         layerClicked: null,
         agriLayerToggle: null,
         groudwaterLayerToggle: null,
+        forestRestorationLayerToggle: null,
 
         setDistrictName: (name) => set({ districtName: name }),
         setBlockName: (name) => set({ blockName: name }),
@@ -32,6 +33,7 @@
         setLayerClicked: (stat) => set({ layerClicked: stat }),
         setAgriLayerToggle: (stat) => set({ agriLayerToggle: stat }),
         setGroudwaterLayerToggle: (stat) => set({ groudwaterLayerToggle: stat }),
+        setForestRestorationLayerToggle: (stat) => set({ forestRestorationLayerToggle: stat }),
 
         // Temporary Store
         startResourceMarking: () =>

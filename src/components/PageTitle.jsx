@@ -30,6 +30,7 @@ const SCREEN_CONFIG = {
     SurfaceWater: { root: "Surface Waterbodies", steps: () => null },
     Livelihood:   { root: "Livelihood",           steps: () => null },
     Agrohorticulture: { root: "Agrohorticulture", steps: () => null },
+    ForestRestoration: { root: "Forest Restoration", steps: () => null },
     HomeScreen:   { root: null,                   steps: () => null },
 };
 

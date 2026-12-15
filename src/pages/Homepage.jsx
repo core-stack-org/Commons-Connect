@@ -86,7 +86,9 @@ const Homepage = () => {
     MainStore.setCurrentCategory(
       section === "Surface Waterbodies"
         ? "SurfaceWaterbodies"
-        : section
+        : section === "Forest Restoration"
+          ? "ForestRestoration"
+          : section
     );
     if (section === "Groundwater") {
       MainStore.setCurrentScreen("Groundwater");
@@ -103,6 +105,9 @@ const Homepage = () => {
     } else if (section === "Agrohorticulture") {
       MainStore.setCurrentScreen("Agrohorticulture");
       navigate("/agrohorticulture");
+    } else if (section === "Forest Restoration") {
+      MainStore.setCurrentScreen("ForestRestoration");
+      navigate("/forest-restoration");
     }
   };
 
